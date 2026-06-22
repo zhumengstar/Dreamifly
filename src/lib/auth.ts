@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "@/db";
 import { sendEmail, createVerificationEmailHTML, createPasswordResetEmailHTML } from "./email";
+import { isBlockedEmailDomain, isEmailDomainAllowed, isEmailDotCountAllowed, isValid163Email } from "@/utils/email-domain-validator";
 
 export const auth = betterAuth({
   baseURL: process.env.NEXT_PUBLIC_BASE_URL || "https://dreamifly.com",
@@ -17,13 +18,26 @@ export const auth = betterAuth({
       if (!user.email) {
         throw new Error("邮箱地址不能为空");
       }
-      
-      const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user.email);
 
-      if (!isValidEmail) {
-        throw new Error("邮箱格式不正确");
+      if (isBlockedEmailDomain(user.email)) {
+        throw new Error("EMAIL_DOMAIN_BLOCKED");
       }
-      
+
+      // 特殊验证163邮箱：只允许纯数字+@163.com
+      if (!isValid163Email(user.email)) {
+        throw new Error("163_EMAIL_NOT_ALLOWED");
+      }
+
+      if (!isEmailDotCountAllowed(user.email)) {
+        throw new Error("EMAIL_DOT_COUNT_NOT_ALLOWED");
+      }
+
+      const isAllowed = await isEmailDomainAllowed(user.email);
+
+      if (!isAllowed) {
+        throw new Error("EMAIL_DOMAIN_NOT_ALLOWED");
+      }
+
       return user;
     },
     sendResetPassword: async ({ user, url }) => {
@@ -34,7 +48,7 @@ export const auth = betterAuth({
       console.log('重置链接:', url);
       console.log('提示: 如果QQ邮箱拦截localhost链接，请直接复制上面的链接到浏览器');
       console.log('='.repeat(80) + '\n');
-      
+
       // 发送密码重置邮件
       await sendEmail({
         to: user.email,
@@ -54,7 +68,7 @@ export const auth = betterAuth({
       console.log('验证链接:', url);
       console.log('提示: 如果QQ邮箱拦截localhost链接，请直接复制上面的链接到浏览器');
       console.log('='.repeat(80) + '\n');
-      
+
       try {
         // 发送邮箱验证邮件
         await sendEmail({
@@ -65,19 +79,19 @@ export const auth = betterAuth({
       } catch (error: any) {
         // 捕获错误并检查是否是配额限制错误
         const errorMessage = (error?.message || '').toLowerCase();
-        const isQuotaError = 
+        const isQuotaError =
           errorMessage.includes('配额') ||
           errorMessage.includes('quota') ||
           errorMessage.includes('daily email sending quota') ||
           errorMessage.includes('已达到每日发送配额');
-        
+
         // 如果是配额限制错误，抛出带有错误码的自定义错误
         if (isQuotaError) {
           const quotaError: any = new Error('邮件发送失败：已达每日限制验证人数上限');
           quotaError.code = 'daily_quota_exceeded';
           throw quotaError;
         }
-        
+
         // 其他错误直接抛出
         throw error;
       }
@@ -163,4 +177,3 @@ export const auth = betterAuth({
 });
 
 export type Session = typeof auth.$Infer.Session;
-

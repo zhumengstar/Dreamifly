@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server'
-import { ALL_VIDEO_MODELS, type VideoModelConfig } from '@/utils/videoModelConfig'
+import { ALL_VIDEO_MODELS, type VideoModelConfig, withVideoModelOssAssets } from '@/utils/videoModelConfig'
+import { isHappyHorseConfigured } from '@/utils/happyHorseVideoApi'
+
 export const dynamic = 'force-dynamic'
 
 // 视频模型环境变量映射（与 videoModelConfig.ts 保持一致）
 const VIDEO_MODEL_ENV_MAP = {
+  "Wan2.2-I2V-Lightning": "WAN_I2V_URL",
+  "grok-imagine-1.0-video": "GROK_VIDEO_API_URL",
   "doubao-seedance-2-0-260128": "SEEDANCE_VIDEO_API_URL",
   "doubao-seedance-2-0-fast-260128": "SEEDANCE_VIDEO_API_URL",
 } as const;
@@ -26,9 +30,12 @@ function isVideoModelConfigured(modelId: string): boolean {
  */
 function getAvailableVideoModels(): VideoModelConfig[] {
   return ALL_VIDEO_MODELS.filter(model => {
-    // 检查是否配置了环境变量
+    if (model.provider === 'happyhorse') {
+      return isHappyHorseConfigured();
+    }
+
     return isVideoModelConfigured(model.id);
-  });
+  }).map(withVideoModelOssAssets);
 }
 
 export async function GET() {
@@ -47,4 +54,3 @@ export async function GET() {
     );
   }
 }
-
