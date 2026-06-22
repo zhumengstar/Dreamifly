@@ -10,15 +10,12 @@ import CommunityMasonry, { type CommunityWork } from '@/components/CommunityMaso
 import { transferUrl } from '@/utils/locale'
 import community from '../communityWorks'
 import videoCommunityWorks from '../videoCommunityWorks'
-import { useSession } from '@/lib/auth-client'
 
 export default function CreateClient() {
   const COMMUNITY_SHOWCASE_LIMIT = 6
   const t = createScopedT('home')
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { data: session } = useSession()
-
   const [zoomedImage, setZoomedImage] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'generate' | 'video-generation'>('generate')
 
@@ -38,7 +35,7 @@ export default function CreateClient() {
   }, [searchParams])
   
   // 社区作品数据状态
-  const [communityWorks, setCommunityWorks] = useState<CommunityWork[]>(
+  const [communityWorks] = useState<CommunityWork[]>(
     (community.slice(0, COMMUNITY_SHOWCASE_LIMIT) as unknown as CommunityWork[])
   )
   
@@ -56,98 +53,7 @@ export default function CreateClient() {
     })) as CommunityWork[]
   )
 
-  // 加载社区作品图片（仅用于图片生成界面）
-  useEffect(() => {
-    if (activeTab === 'video-generation') {
-      // 视频生成界面使用视频社区，不需要从API加载
-      return
-    }
-    
-    // 游客也展示真实社区图片
-    const fetchCommunityImages = async () => {
-      try {
-        const response = await fetch(`/api/community/images?limit=${COMMUNITY_SHOWCASE_LIMIT}`)
-        
-        if (response.ok) {
-          const data = await response.json()
-          if (data.success && data.images && data.images.length > 0) {
-            // 使用从数据库获取的图片，确保包含 userAvatar、userNickname、model 和 avatarFrameId
-            const dbImages: CommunityWork[] = data.images.map((img: any) => ({
-              id: img.id,
-              image: img.image,
-              prompt: img.prompt,
-              model: img.model || '',
-              userAvatar: img.userAvatar || '/images/default-avatar.svg',
-              userNickname: img.userNickname || '',
-              avatarFrameId: img.avatarFrameId || null,
-            }))
-            
-            // 如果数据库中的图片少于目标数量，用默认图片补足
-            if (dbImages.length < COMMUNITY_SHOWCASE_LIMIT) {
-              const defaultImages: CommunityWork[] = (community as any[]).map((work: any) => ({
-                ...work,
-                model: '默认',
-                userAvatar: '/images/default-avatar.svg',
-                userNickname: '默认',
-                avatarFrameId: null,
-              }))
-              
-              // 合并数据库图片和默认图片，优先显示数据库图片
-              // 使用 'default-' 前缀确保默认图片的ID不会与数据库图片ID冲突
-              const fillImages: CommunityWork[] = defaultImages
-                .slice(0, COMMUNITY_SHOWCASE_LIMIT - dbImages.length)
-                .map((work: any, index: number) => ({
-                  ...work,
-                  id: `default-${work.id}-${index}`, // 确保ID唯一
-                  model: '默认',
-                  userNickname: '默认',
-                }))
-              
-              const combinedImages = [
-                ...dbImages,
-                ...fillImages
-              ]
-              
-              setCommunityWorks(combinedImages)
-            } else {
-              // 如果数量足够，直接使用指定数量的社区图片
-              setCommunityWorks(dbImages.slice(0, COMMUNITY_SHOWCASE_LIMIT))
-            }
-          } else {
-            // 如果返回的数据无效或为空，使用默认图片（添加默认头像信息）
-            setCommunityWorks((community as any[]).map((work: any) => ({
-              ...work,
-              model: '默认',
-              userAvatar: '/images/default-avatar.svg',
-              userNickname: '默认',
-              avatarFrameId: null,
-            })).slice(0, COMMUNITY_SHOWCASE_LIMIT))
-          }
-        } else {
-          // 请求失败，使用默认图片（添加默认头像信息）
-          setCommunityWorks((community as any[]).map((work: any) => ({
-            ...work,
-            model: '默认',
-            userAvatar: '/images/default-avatar.svg',
-            userNickname: '默认',
-            avatarFrameId: null,
-          })).slice(0, COMMUNITY_SHOWCASE_LIMIT))
-        }
-      } catch (error) {
-        console.error('Error fetching community images:', error)
-        // 请求失败，使用默认图片（添加默认头像信息）
-        setCommunityWorks((community as any[]).map((work: any) => ({
-          ...work,
-          model: '默认',
-          userAvatar: '/images/default-avatar.svg',
-          userNickname: '默认',
-          avatarFrameId: null,
-        })).slice(0, COMMUNITY_SHOWCASE_LIMIT))
-      }
-    }
-
-    fetchCommunityImages()
-  }, [activeTab, session?.user])
+  // 图片生成页首屏直接使用本地默认社区作品；视频页继续使用本地视频作品。
 
   // 将图片URL转换为base64
   const imageUrlToBase64 = async (imageUrl: string): Promise<string | null> => {

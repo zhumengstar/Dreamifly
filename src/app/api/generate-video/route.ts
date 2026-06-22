@@ -19,6 +19,7 @@ import {
 import { getModelBaseCost, checkPointsSufficient, deductPoints, refundPoints, getPointsBalance } from '@/utils/points'
 import { saveUserGeneratedVideo } from '@/utils/userVideoStorage'
 import { callGrokImagineVideo, downloadMp4AsDataUrl } from '@/utils/grokVideoApi'
+import { callSeedanceVideo } from '@/utils/seedanceVideoApi'
 import {
   callHappyHorseVideo,
   uploadHappyHorseImage,
@@ -285,6 +286,17 @@ export async function POST(request: Request) {
       }
       generationSeconds = clampDuration(videoSeconds, modelConfig.defaultVideoSeconds || 6, 1, 30)
       billableSeconds = generationSeconds
+    } else if (modelConfig.provider === 'seedance') {
+      if (!image) {
+        return NextResponse.json({ error: 'Seedance video requires an input image' }, { status: 400 })
+      }
+      generationSeconds = clampDuration(
+        videoSeconds,
+        modelConfig.defaultVideoSeconds || 5,
+        modelConfig.minVideoSeconds || 3,
+        modelConfig.maxVideoSeconds || 15
+      )
+      billableSeconds = generationSeconds
     } else {
       if (!image) {
         return NextResponse.json({ error: 'Image-to-video requires an input image' }, { status: 400 })
@@ -402,6 +414,27 @@ export async function POST(request: Request) {
       videoDurationSeconds = generationSeconds
       videoFps = undefined
       videoFrameCount = undefined
+      referenceImagesForStorage.push(stripDataUrlPrefix(image as string))
+    } else if (modelConfig.provider === 'seedance') {
+      let imageUrl: string = image as string
+      if (typeof imageUrl === 'string' && !imageUrl.startsWith('data:')) {
+        imageUrl = `data:image/jpeg;base64,${imageUrl}`
+      }
+
+      const result = await callSeedanceVideo({
+        model,
+        promptText,
+        imageBase64DataUrl: imageUrl,
+        durationSeconds: generationSeconds,
+        ratio: resolved.closestLabel as any,
+        resolution: '720p',
+        watermark: false,
+      })
+
+      videoUrl = await downloadMp4AsDataUrl({ url: result.videoUrl })
+      videoDurationSeconds = result.durationSeconds || generationSeconds
+      videoFps = 24
+      videoFrameCount = Math.round(videoDurationSeconds * 24)
       referenceImagesForStorage.push(stripDataUrlPrefix(image as string))
     } else if (modelConfig.provider === 'happyhorse') {
       const mode = getHappyHorseMode(modelConfig)

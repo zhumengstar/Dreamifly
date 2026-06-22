@@ -1,5 +1,4 @@
 import { auth } from "@/lib/auth";
-import { isEmailDomainAllowed, isValid163Email } from "@/utils/email-domain-validator";
 import { toNextJsHandler } from "better-auth/next-js";
 import { NextRequest, NextResponse } from "next/server";
 import { createHash } from 'crypto';
@@ -84,16 +83,10 @@ async function ensureAllowedEmailDomain(request: NextRequest) {
     return jsonError("邮箱地址不能为空");
   }
 
-  // 特殊验证163邮箱：只允许纯数字+@163.com
-  if (!isValid163Email(payload.email)) {
-    return jsonError("163_EMAIL_NOT_ALLOWED", "163_EMAIL_NOT_ALLOWED");
-  }
+  const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email);
 
-  const isAllowed = await isEmailDomainAllowed(payload.email);
-
-  if (!isAllowed) {
-    // 返回固定的错误标识，前端会根据错误码显示对应的翻译
-    return jsonError("EMAIL_DOMAIN_NOT_ALLOWED", "EMAIL_DOMAIN_NOT_ALLOWED");
+  if (!isValidEmail) {
+    return jsonError("邮箱格式不正确", "INVALID_EMAIL");
   }
 
   return null;
@@ -427,11 +420,9 @@ export const POST = async (request: NextRequest) => {
     
     // 如果邮件发送失败但用户已创建，返回明确的错误信息
     if (emailSendFailed && userId && (response.status !== 200 && response.status !== 201)) {
-      return jsonError(
-        'EMAIL_SEND_FAILED',
-        'EMAIL_SEND_FAILED',
-        response.status || 500
-      );
+      if (responseData) {
+        return NextResponse.json(responseData, { status: 201 });
+      }
     }
     
     // 如果注册成功（200/201），返回更新后的响应

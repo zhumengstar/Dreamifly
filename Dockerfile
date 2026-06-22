@@ -1,6 +1,6 @@
 # 使用官方 Node.js 22 Alpine 镜像
 # FROM node:22-alpine AS base
-FROM base-mirror.tencentcloudcr.com/tekton/base/node:21-alpine AS base
+FROM node:22-alpine AS base
 
 # 设置工作目录
 WORKDIR /app

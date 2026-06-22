@@ -128,8 +128,15 @@ export async function saveUserGeneratedVideo(
   
   // 3. 实时检查用户订阅状态（仅登录用户）
   let isSubscribed = false
+  let isAdminUser = false
   let maxMedia = imageConfig.regularUserMaxImages // 所有媒体（图片+视频）的总数限制
   if (userId) {
+    const roleData = await db
+      .select({ isAdmin: user.isAdmin })
+      .from(user)
+      .where(eq(user.id, userId))
+      .limit(1)
+    isAdminUser = roleData.length > 0 && Boolean(roleData[0].isAdmin)
     isSubscribed = await isSubscribedUser(userId)
     maxMedia = isSubscribed ? imageConfig.subscribedUserMaxImages : imageConfig.regularUserMaxImages
   }
@@ -318,8 +325,10 @@ export async function saveUserGeneratedVideo(
     })
 
     // 10. 自动清理超出数量的旧媒体（图片+视频，从前往后删除，保留最新的）
-    // 无论会员是否过期，都会自动维护对应的上限
-    await cleanupOldMedia(userId, maxMedia)
+    // 管理员不限制存储数量；其他用户无论会员是否过期，都会自动维护对应的上限
+    if (!isAdminUser) {
+      await cleanupOldMedia(userId, maxMedia)
+    }
   }
   
   return videoUrl

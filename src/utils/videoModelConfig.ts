@@ -1,10 +1,6 @@
 const VIDEO_MODEL_ENV_MAP = {
-  'Wan2.2-I2V-Lightning': 'WAN_I2V_URL',
-  'grok-imagine-1.0-video': 'GROK_VIDEO_API_URL',
-  'happyhorse-1.0-t2v': 'HAPPYHORSE_API_URL',
-  'happyhorse-1.0-i2v': 'HAPPYHORSE_API_URL',
-  'happyhorse-1.0-r2v': 'HAPPYHORSE_API_URL',
-  'happyhorse-1.0-video-edit': 'HAPPYHORSE_API_URL',
+  'doubao-seedance-2-0-260128': 'SEEDANCE_VIDEO_API_URL',
+  'doubao-seedance-2-0-fast-260128': 'SEEDANCE_VIDEO_API_URL',
 } as const
 
 export type VideoAspectRatioLabel = '16:9' | '9:16' | '3:2' | '2:3' | '1:1' | '4:3' | '3:4'
@@ -57,7 +53,7 @@ export interface VideoModelConfig {
   tags?: string[]
   isRecommended?: boolean
   isAvailable?: boolean
-  provider?: 'comfy' | 'grok' | 'happyhorse'
+  provider?: 'comfy' | 'grok' | 'happyhorse' | 'seedance'
   defaultFps?: number
   defaultLength?: number
   maxLength?: number
@@ -71,88 +67,39 @@ export interface VideoModelConfig {
   maxReferenceImages?: number
 }
 
-const HAPPYHORSE_COMMON = {
-  image: '/images/video-community/video-demo-11.png',
-  homepageCover: '/images/video-community/video-demo-11.png',
-  isRecommended: false,
-  provider: 'happyhorse' as const,
-  defaultVideoSeconds: 5,
-  minVideoSeconds: 3,
-  maxVideoSeconds: 15,
-  totalPixels: 1280 * 720,
-}
 
 export const ALL_VIDEO_MODELS: VideoModelConfig[] = [
   {
-    id: 'Wan2.2-I2V-Lightning',
-    name: 'Wan 2.2 I2V Lightning',
-    description: 'Wan 2.2 image-to-video Lightning workflow.',
-    image: '/models/video/Wan2.2-I2V-Lightning.jpg',
-    homepageCover: '/models/homepageModelCover/wan-video.png',
-    files: {
-      unetHighNoise: 'wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors',
-      unetLowNoise: 'wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors',
-      clip: 'umt5_xxl_fp8_e4m3fn_scaled.safetensors',
-      vae: 'wan_2.1_vae.safetensors',
-      loraHighNoise: 'wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors',
-      loraLowNoise: 'wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors',
-    },
-    tags: ['fastGeneration', 'i2v'],
+    id: 'doubao-seedance-2-0-260128',
+    name: 'Seedance 2.0',
+    description: 'Seedance 2.0 图生视频模型，根据首帧图片和提示词生成视频。',
+    image: '/images/video-community/video-demo-11.png',
+    homepageCover: '/images/video-community/video-demo-11.png',
+    tags: ['i2v', 'fastGeneration'],
     isRecommended: true,
-    provider: 'comfy',
+    provider: 'seedance',
     mode: 'image-to-video',
-    defaultFps: 20,
-    defaultLength: 100,
-    maxLength: 200,
+    allowedAspectRatios: ['16:9', '9:16', '3:2', '2:3', '1:1'],
+    defaultVideoSeconds: 5,
+    minVideoSeconds: 3,
+    maxVideoSeconds: 15,
     totalPixels: 1280 * 720,
   },
   {
-    id: 'grok-imagine-1.0-video',
-    name: 'Grok Imagine Video',
-    description: 'Grok image-to-video model with fixed 480p output.',
-    image: '/models/video/grok-imagine-1.0-video.jpg',
-    homepageCover: '/models/homepageModelCover/grok-video.png',
-    tags: ['i2v'],
-    isRecommended: false,
-    provider: 'grok',
-    mode: 'image-to-video',
-    fixedResolutionName: '480p',
-    allowedAspectRatios: ['16:9', '9:16', '3:2', '2:3', '1:1'],
-    defaultVideoSeconds: 6,
-  },
-  {
-    ...HAPPYHORSE_COMMON,
-    id: 'happyhorse-1.0-t2v',
-    name: 'HappyHorse T2V',
-    description: 'HappyHorse 文生视频模型，根据文字提示生成 3-15 秒视频。',
-    tags: ['t2v', 'fastGeneration'],
-    mode: 'text-to-video',
-  },
-  {
-    ...HAPPYHORSE_COMMON,
-    id: 'happyhorse-1.0-i2v',
-    name: 'HappyHorse I2V',
-    description: 'HappyHorse 图生视频模型，将上传图片作为首帧生成 3-15 秒视频。',
+    id: 'doubao-seedance-2-0-fast-260128',
+    name: 'Seedance 2.0 Fast',
+    description: 'Seedance 2.0 Fast 图生视频模型，使用同一 Seedance 接口的快速通道。',
+    image: '/images/video-community/video-demo-11.png',
+    homepageCover: '/images/video-community/video-demo-11.png',
     tags: ['i2v', 'fastGeneration'],
+    isRecommended: false,
+    provider: 'seedance',
     mode: 'image-to-video',
-  },
-  {
-    ...HAPPYHORSE_COMMON,
-    id: 'happyhorse-1.0-r2v',
-    name: 'HappyHorse R2V',
-    description: 'HappyHorse 参考生视频模型，使用 1-9 张参考图和文字提示生成 3-15 秒视频。',
-    tags: ['r2v', 'fastGeneration'],
-    mode: 'reference-to-video',
-    maxReferenceImages: 9,
-  },
-  {
-    ...HAPPYHORSE_COMMON,
-    id: 'happyhorse-1.0-video-edit',
-    name: 'HappyHorse Video Edit',
-    description: 'HappyHorse 视频编辑模型，根据文字指令和可选参考图编辑源视频。',
-    tags: ['videoEdit', 'fastGeneration'],
-    mode: 'video-edit',
-    maxReferenceImages: 9,
+    allowedAspectRatios: ['16:9', '9:16', '3:2', '2:3', '1:1'],
+    defaultVideoSeconds: 5,
+    minVideoSeconds: 3,
+    maxVideoSeconds: 15,
+    totalPixels: 1280 * 720,
   },
 ]
 

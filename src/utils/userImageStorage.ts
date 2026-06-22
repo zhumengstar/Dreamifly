@@ -127,8 +127,15 @@ export async function saveUserGeneratedImage(
   
   // 3. 实时检查用户订阅状态（仅登录用户）
   let isSubscribed = false
+  let isAdminUser = false
   let maxImages = imageConfig.regularUserMaxImages
   if (userId) {
+    const roleData = await db
+      .select({ isAdmin: user.isAdmin })
+      .from(user)
+      .where(eq(user.id, userId))
+      .limit(1)
+    isAdminUser = roleData.length > 0 && Boolean(roleData[0].isAdmin)
     isSubscribed = await isSubscribedUser(userId)
     maxImages = isSubscribed ? imageConfig.subscribedUserMaxImages : imageConfig.regularUserMaxImages
   }
@@ -212,7 +219,17 @@ export async function saveUserGeneratedImage(
   
   // 构建完整路径：user-generated-images/YYYY/MM/DD
   const folderPath = `user-generated-images/${dateFolder}`
-  const imageUrl = await uploadToOSS(encodedBuffer, fileName, folderPath) // 使用加密后的buffer
+  let imageUrl: string
+  try {
+    imageUrl = await uploadToOSS(encodedBuffer, fileName, folderPath) // 使用加密后的buffer
+  } catch (error) {
+    // 线上未配置 OSS 时，不能让“我的作品”完全丢失；
+    // 兜底保存生成接口返回的 data URL/base64，保证作品列表可展示。
+    console.error('OSS存储不可用，回退保存图片数据到数据库:', error)
+    imageUrl = imageBase64.startsWith('data:')
+      ? imageBase64
+      : `data:image/png;base64,${base64Data}`
+  }
   
   // 8. 获取用户信息（角色、头像、昵称、头像框）- 仅登录用户
   let userData: Array<{
@@ -306,8 +323,10 @@ export async function saveUserGeneratedImage(
     })
     
     // 10. 自动清理超出数量的旧媒体（图片+视频，从前往后删除，保留最新的）
-    // 无论会员是否过期，都会自动维护对应的上限
-    await cleanupOldMedia(userId, maxImages)
+    // 管理员不限制存储数量；其他用户无论会员是否过期，都会自动维护对应的上限
+    if (!isAdminUser) {
+      await cleanupOldMedia(userId, maxImages)
+    }
   }
   
   return imageUrl
@@ -447,8 +466,14 @@ export async function getUserImageStorageInfo(userId: string): Promise<{
   // 获取存储配置（数据库 > 环境变量 > 默认值）
   const imageConfig = await getImageStorageConfig()
   
+  const userRoleData = await db
+    .select({ isAdmin: user.isAdmin })
+    .from(user)
+    .where(eq(user.id, userId))
+    .limit(1)
+  const isAdminUser = userRoleData.length > 0 && Boolean(userRoleData[0].isAdmin)
   const isSubscribed = await isSubscribedUser(userId)
-  const maxImages = isSubscribed ? imageConfig.subscribedUserMaxImages : imageConfig.regularUserMaxImages
+  const maxImages = isAdminUser ? 999999 : (isSubscribed ? imageConfig.subscribedUserMaxImages : imageConfig.regularUserMaxImages)
   
   // 获取当前媒体数量（图片+视频）
   const countResult = await db
@@ -472,7 +497,9 @@ export async function getUserImageStorageInfo(userId: string): Promise<{
   
   // 生成提示信息
   let message: string | undefined
-  if (!isSubscribed && currentCount >= imageConfig.regularUserMaxImages) {
+  if (isAdminUser) {
+    message = `管理员账号存储不限制，当前已保存 ${currentCount} 个作品（图片+视频）。`
+  } else if (!isSubscribed && currentCount >= imageConfig.regularUserMaxImages) {
     message = `您的会员已过期，当前保存了 ${currentCount} 个作品（图片+视频）。继续添加新作品时，系统会自动保留最新的 ${imageConfig.regularUserMaxImages} 个。`
   } else if (isSubscribed && currentCount >= imageConfig.subscribedUserMaxImages - 5) {
     message = `您已保存 ${currentCount}/${imageConfig.subscribedUserMaxImages} 个作品（图片+视频），接近上限。继续添加新作品时，系统会自动保留最新的 ${imageConfig.subscribedUserMaxImages} 个。`

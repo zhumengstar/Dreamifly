@@ -2,7 +2,6 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "@/db";
 import { sendEmail, createVerificationEmailHTML, createPasswordResetEmailHTML } from "./email";
-import { isEmailDomainAllowed, isValid163Email } from "@/utils/email-domain-validator";
 
 export const auth = betterAuth({
   baseURL: process.env.NEXT_PUBLIC_BASE_URL || "https://dreamifly.com",
@@ -11,7 +10,7 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
-    requireEmailVerification: true, // 启用邮箱验证要求
+    requireEmailVerification: false, // 允许无邮件服务时完成注册
     autoSignIn: false, // 注册后不自动登录，需要先验证邮箱
     beforeSignUp: async ({ user }: { user: { email: string; [key: string]: any } }) => {
       // 验证邮箱域名
@@ -19,15 +18,10 @@ export const auth = betterAuth({
         throw new Error("邮箱地址不能为空");
       }
       
-      // 特殊验证163邮箱：只允许纯数字+@163.com
-      if (!isValid163Email(user.email)) {
-        throw new Error("163_EMAIL_NOT_ALLOWED");
-      }
-      
-      const isAllowed = await isEmailDomainAllowed(user.email);
+      const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user.email);
 
-      if (!isAllowed) {
-        throw new Error("不支持该邮箱类型注册");
+      if (!isValidEmail) {
+        throw new Error("邮箱格式不正确");
       }
       
       return user;
@@ -50,8 +44,8 @@ export const auth = betterAuth({
     },
   },
   emailVerification: {
-    sendOnSignUp: true, // 注册时自动发送验证邮件
-    autoSignInAfterVerification: true, // 验证后自动登录
+    sendOnSignUp: false, // 当前未配置邮件服务，避免注册因发信失败而回滚/报错
+    autoSignInAfterVerification: false, // 未启用注册邮件验证
     sendVerificationEmail: async ({ user, url }) => {
       // 输出验证链接到控制台（方便开发调试）
       console.log('\n' + '='.repeat(80));

@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { isEmailDomainAllowed, isValid163Email } from '@/utils/email-domain-validator';
 import { createHash } from 'crypto';
 
 /**
@@ -76,20 +75,12 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // 特殊验证163邮箱：只允许纯数字+@163.com
-    if (!isValid163Email(email)) {
-      return NextResponse.json({
-        isValid: false,
-        email,
-        error: '163_EMAIL_NOT_ALLOWED',
-      });
-    }
-
-    const isValid = await isEmailDomainAllowed(email);
+    const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
     return NextResponse.json({
       isValid,
       email,
+      ...(isValid ? {} : { error: 'INVALID_EMAIL' }),
     });
   } catch (error) {
     console.error('Error validating email domain:', error);

@@ -1,6 +1,6 @@
 import { db } from '@/db';
 import { allowedEmailDomain } from '@/db/schema';
-import { eq, and } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 /**
  * 从邮箱地址中提取域名
@@ -14,7 +14,9 @@ export function extractDomainFromEmail(email: string): string | null {
 }
 
 /**
- * 验证邮箱域名是否在允许列表中且已启用
+ * 验证邮箱域名是否允许注册。
+ * 当前业务要求：任意合法邮箱格式均可注册，不再维护域名白名单限制。
+ * 保留该函数名是为了兼容现有注册路由、后台用户筛选和历史代码调用。
  */
 export async function isEmailDomainAllowed(email: string): Promise<boolean> {
   const domain = extractDomainFromEmail(email);
@@ -22,45 +24,17 @@ export async function isEmailDomainAllowed(email: string): Promise<boolean> {
     return false;
   }
 
-  try {
-    const result = await db
-      .select()
-      .from(allowedEmailDomain)
-      .where(
-        and(
-          eq(allowedEmailDomain.domain, domain),
-          eq(allowedEmailDomain.isEnabled, true)
-        )
-      )
-      .limit(1);
-
-    return result.length > 0;
-  } catch (error) {
-    console.error('Error checking email domain:', error);
-    return false;
-  }
+  // 域名只做基础合法性校验：至少包含一个点，标签由字母/数字/连字符组成，TLD 至少 2 位。
+  const domainRegex = /^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/;
+  return domainRegex.test(domain);
 }
 
 /**
- * 验证163邮箱格式：只允许纯数字+@163.com
- * @param email 邮箱地址
- * @returns 如果是163邮箱且格式正确（纯数字）返回true，否则返回false
+ * 历史兼容：曾限制 163 邮箱只能使用纯数字账号。
+ * 当前业务要求任意合法邮箱可注册，因此不再对 163 做特殊限制。
  */
 export function isValid163Email(email: string): boolean {
-  const domain = extractDomainFromEmail(email);
-  if (domain !== '163.com') {
-    return true; // 不是163邮箱，不在此处验证
-  }
-
-  // 提取@前面的部分
-  const parts = email.split('@');
-  if (parts.length !== 2) {
-    return false;
-  }
-
-  const localPart = parts[0];
-  // 检查是否只包含数字
-  return /^\d+$/.test(localPart);
+  return typeof email === 'string';
 }
 
 /**

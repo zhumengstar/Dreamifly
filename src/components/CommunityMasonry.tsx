@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react'
 import AvatarWithFrame from '@/components/AvatarWithFrame'
 import { isEncryptedImage, getImageDisplayUrl } from '@/utils/imageDisplay'
 import ReportDialog from '@/components/ReportDialog'
-import { generateDynamicTokenWithServerTime } from '@/utils/dynamicToken'
 
 export type CommunityWork = {
   id: string | number
@@ -54,8 +53,6 @@ export default function CommunityMasonry({
   // 举报相关状态
   const [reportDialogOpen, setReportDialogOpen] = useState(false)
   const [reportingImageId, setReportingImageId] = useState<string>('')
-  const [isLoggedIn, setIsLoggedIn] = useState(false)
-
   useEffect(() => {
     const hoverMql = window.matchMedia('(hover: hover) and (pointer: fine)')
     const coarseMql = window.matchMedia('(pointer: coarse)')
@@ -104,31 +101,7 @@ export default function CommunityMasonry({
     if (interactionMode === 'hover') setActiveTapId(null)
   }, [interactionMode])
 
-  // 获取用户权限（所有登录用户都可以举报）
-  useEffect(() => {
-    const checkUserPermissions = async () => {
-      try {
-        const token = await generateDynamicTokenWithServerTime()
-        const response = await fetch('/api/admin/check', {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        })
-
-        if (response.ok) {
-          const data = await response.json()
-          // 使用 API 返回的 isLoggedIn 字段
-          setIsLoggedIn(data.isLoggedIn || false)
-        }
-      } catch (error) {
-        console.error('Failed to check user permissions:', error)
-        // 权限检查失败时，设置为未登录
-        setIsLoggedIn(false)
-      }
-    }
-
-    checkUserPermissions()
-  }, [])
+  // 举报登录态由提交接口按需校验，避免首屏为每张社区瀑布流触发管理员检查请求。
 
   // 解码加密图片的状态
   const [decodedImages, setDecodedImages] = useState<{ [key: string]: string }>({})
@@ -366,9 +339,8 @@ export default function CommunityMasonry({
                         </div>
                       </div>
 
-                      {/* 举报按钮 - 所有登录用户都可以举报，且只在图片上显示，不在默认图片上显示 */}
-                      {isLoggedIn &&
-                       !work.video &&
+                      {/* 举报按钮：仅真实图片显示；登录态由举报提交接口按需校验，避免首屏 admin/check 请求。 */}
+                      {!work.video &&
                        !String(work.id).startsWith('default-') && (
                         <button
                           onClick={(e) => {

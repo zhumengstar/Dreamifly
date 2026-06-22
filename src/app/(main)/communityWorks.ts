@@ -1,16 +1,255 @@
+// 内置随机提示词：参考 GitHub 公开 AI 绘画提示词项目的结构与场景分类，重写为中文高级提示词，覆盖人像、产品、美食、空间、国风、科幻、插画、商业设计等方向。
 const communityWorks = [
-    { id: 1, image: '/images/demo-1.png', prompt: 'A dreamy pastel wonderland, where a sweet feline-eared girl naps atop a giant marshmallow, her silky caramel-colored tail curled around a strawberry shortcake. Twin golden bell charms jingle softly from her ribbon-tied wrists as she stretches, revealing a frilly lace apron over her puffy-sleeved dress. Sunbeams dance through her peach-blossom hair, casting a warm glow on the round cheeks that puff cutely when she yawns. Around her float teacups with tiny wings, pouring endless streams of honey milk into waiting cookies, while plush bunnies and kittens made of cotton clouds nuzzle against her stockinged legs. The air smells of vanilla and apricots, with occasional sparkles forming heart shapes when she giggles in her sleep.' },
-    { id: 2, image: '/images/demo-2.png', prompt: 'From atop the moss-grown city gate tower, the view stretches over miles of bustling streets—vermilion-lacquered teahouses and wine shops thronged with patrons, their carved railings entwined with crowds, while silk drapes embroidered with cloud patterns flutter outside fabric emporiums. The cries of street hawkers blend with the rapid plucking of pipa strings, and a troupe of masked nuo dancers weaves through the crowd to the rhythm of drums, startling the brass wind chimes on upturned eaves. Beyond, the setting sun gilds the glazed-tile rooftops, setting the entire neon-clad cityscape ablaze with golden light, as if the very air were drunk with its feverish vitality.' },
-    { id: 3, image: '/images/demo-3.png', prompt: 'Rain slashes the night market—a scholar clutches his stall\'s collapsing canopy. Then, a white fox shakes itself dry under his eaves, whispering: "Your manuscript bleeds." He looks down: ink blossoms into peach petals across the drowned pages of Strange Tales.' },
-    { id: 4, image: '/images/demo-4.png', prompt: 'Dawn bleeds through mist-cloaked stone lanes, where soybean milk steams in wooden buckets. A pigtailed girl stretches on tiptoe—coins chiming from her palm to the breakfast stall. Then, bells! A monkey in a crimson hat swipes a bun from the bamboo steamer, its owner\'s laughter rippling through the crowd.' },
-    { id: 5, image: '/images/demo-5.png', prompt: "a weathered concrete wall, set against a gray sky and the skeletal remains of distant industrial pipes. The surface is like a torn newspaper, crammed with graffiti, spray-painted slogans, stickers, and fragments of peeling posters.At the center, in bold red letters, the message \"We Are Still Breathing!\" cuts across the wall like an open wound. Drips of paint still cling to its edges, as if it were written only hours ago. The letters are rough and uneven, full of rage and raw power. In the fading sunlight, the red glimmers faintly — almost like blood.Surrounding the central phrase are layers of smaller texts, some handwritten, others stamped or stenciled:\"Don't forget who we are\"\"They stole our future\"\"Who's listening?\"A crude drawing of a lung, labeled \"Last Breath\"At the base of the wall, there's a pile of empty soda cans and burnt-out candles. Cigarette butts and crumpled flyers litter the ground, blown slightly by the wind. A black cat leaps past the edge of the frame, its tail brushing through a patch of weeds sprouting stubbornly from a crack in the concrete."},
-    { id: 6, image: '/images/demo-6.png', prompt: 'best quality,a cute anime girl,sunshine,soft features,swing,a blue white edged dress,solo,flower,blue eyes,blush,blue flower,long hair,barefoot,sitting,looking at viewer,blue rose,blue theme,rose,light particles,pale skin,blue background,off shoulder,full body,smile,collarbone,long hair,blue hair,vines,plants,' },
-    { id: 7, image: '/images/demo-7.png', prompt: 'The night watchman\'s clapper fades,a gas lamp hisses awake at the curb.The hunchback stirs his wrought-iron pot,herbs swirling like forgotten spells.The usual, croaks a salaryman in a loosened tie.When the broth pours, moonlight catchessomething glimmering at the bottom—half a dragon scale.' },
-    { id: 8, image: '/images/demo-8.png', prompt: "On a drizzly street, a couple embraces tightly under a transparent umbrella. The girl's hair is gently blown by the wind, while the boy pulls her close. They donu2019t kiss — just gaze into each otheru2019s eyes, as if the whole world has fallen silent." },
-    { id: 9, image: '/images/demo-9.png', prompt: 'On a spring afternoon, cherry blossom petals drift gently through the air. A girl in a sailor uniform stands beneath the sakura tree, hearing familiar footsteps behind her. She turns slightly, her eyes soft and shy, cheeks blushing — as if the whole of spring pauses in that moment.' },
-    { id: 10, image: '/images/demo-10.png', prompt: 'Anime-style scene.A cute anime girl in a white dress with long, flowing blue hair stands beneath a blooming sakura tree. Her cheeks are faintly blushed, and her eyes glisten with unshed tears. She gently tucks a fallen cherry blossom into the chest pocket of a boy wearing a dark school uniform. He has neatly combed black hair and a gentle, bittersweet expression. The sky behind them glows with sunset hues, and petals drift slowly through the air.' },
-    { id: 11, image: '/images/demo-11.png', prompt: 'Anime-style scene.Under a dazzling summer fireworks display, a silver-haired girl in a pale purple yukata nervously clutches her fan. Her head is slightly lowered, heart visibly racing. Beside her stands a boy in a deep blue male yukata, his short black hair neatly styled. He turns to look at her, fireworks reflected in his calm, expectant eyes — waiting for her to say what\'s in her heart.' },
-    { id: 12, image: '/images/demo-12.png', prompt: 'Anime-style scene, wide aerial view of a fantasy floating city at sunrise, white-stone castle with golden spires in the center, surrounded by floating islands connected by bridges and magical rails, narrow winding streets, red-tiled roofs, soft sunlight piercing through clouds, airships flying in the distance, protective energy shield glowing around the city, cinematic wide shot, reminiscent of Studio Ghibli meets Final Fantasy background art' },
-  ]
+  {
+    "id": 1,
+    "image": "/images/demo-1.png",
+    "prompt": "赛博雨夜里的未来城市街角，霓虹招牌倒映在湿润柏油路上，银灰风衣少女撑透明雨伞站在自动售货机旁，远处悬浮电车穿过雾气，低机位广角构图，蓝紫橙红互补色，电影级光影，真实摄影质感。"
+  },
+  {
+    "id": 2,
+    "image": "/images/demo-2.png",
+    "prompt": "宋代山水长卷风格的清晨江南水乡，白墙黛瓦、拱桥、小船、薄雾与远山层层递进，前景柳枝轻垂，水面有金色晨光，构图留白雅致，水墨晕染与矿物色结合，东方诗意。"
+  },
+  {
+    "id": 3,
+    "image": "/images/demo-3.png",
+    "prompt": "高级商业产品摄影，透明玻璃香水置于黑色镜面台面，背后柔和金色光晕与水晶折射，瓶身边缘光清晰，液体琥珀渐变，极简奢侈品广告构图，浅景深，8K质感，干净背景。"
+  },
+  {
+    "id": 4,
+    "image": "/images/demo-4.png",
+    "prompt": "国潮风茶饮海报，桂花乌龙奶茶放在青瓷托盘上，周围飘落桂花与水墨云纹，背景淡金宣纸纹理，宋式窗棂投下柔光，中心构图，品牌感高级，商业插画与产品摄影融合。"
+  },
+  {
+    "id": 5,
+    "image": "/images/demo-5.png",
+    "prompt": "日系青春动画场景，夏日傍晚海边车站，白衬衫少女站在月台边，蓝色电车刚驶过，天空粉橙晚霞，风吹起发丝和裙摆，远处海面闪光，温柔电影分镜构图。"
+  },
+  {
+    "id": 6,
+    "image": "/images/demo-6.png",
+    "prompt": "高端家居室内设计渲染，现代侘寂风客厅，米灰微水泥墙、低矮布艺沙发、原木茶几、弧形落地灯，窗外自然光洒入，空间留白充足，材质真实，广角室内摄影。"
+  },
+  {
+    "id": 7,
+    "image": "/images/demo-7.png",
+    "prompt": "奇幻游戏角色设定图，银白长发女祭司身穿月光纹样长袍，手持悬浮水晶法杖，蓝色符文与萤火环绕，背景远古神殿废墟，半身三分之二视角，服装纹理复杂，史诗打光。"
+  },
+  {
+    "id": 8,
+    "image": "/images/demo-8.png",
+    "prompt": "写实电影人像摄影，雨后街头的中年侦探，深色风衣、疲惫眼神、手中夹着未点燃的烟，背景模糊警灯与城市夜色，侧逆光轮廓，35mm镜头，悬疑电影海报质感。"
+  },
+  {
+    "id": 9,
+    "image": "/images/demo-9.png",
+    "prompt": "儿童绘本插画，戴红围巾的小狐狸在雪夜森林里提着小灯笼，身旁脚印和发光蘑菇，远处木屋透出暖光，柔软水彩笔触，温馨童话氛围，圆润可爱造型。"
+  },
+  {
+    "id": 10,
+    "image": "/images/demo-10.png",
+    "prompt": "美食商业摄影，黑色石板上的焦糖布丁，表面焦糖微裂，旁边香草荚、树莓和糖粉，暖色侧逆光突出光泽与质感，微距特写，浅景深，高级餐厅菜单图。"
+  },
+  {
+    "id": 11,
+    "image": "/images/demo-11.png",
+    "prompt": "中国古风人物插画，唐代仕女在牡丹花丛旁回眸，淡粉与鎏金纹样襦裙，发簪垂珠，背景宫墙与春日花影，柔和漫射光，工笔细节与现代插画质感结合。"
+  },
+  {
+    "id": 12,
+    "image": "/images/demo-12.png",
+    "prompt": "科幻概念场景，火星殖民基地外的巨大温室穹顶，宇航员站在红色沙丘上眺望，穹顶内有绿色植物和暖色灯光，远处太阳低垂，超广角构图，电影概念艺术。"
+  },
+  {
+    "id": 13,
+    "image": "/images/demo-1.png",
+    "prompt": "极简科技产品海报，未来感无线耳机悬浮在深蓝渐变背景中，周围细微光线轨迹和粒子，金属与磨砂塑料材质清晰，中心对称构图，高级蓝银配色，发布会KV。"
+  },
+  {
+    "id": 14,
+    "image": "/images/demo-2.png",
+    "prompt": "水彩城市旅行插画，巴黎街角咖啡馆，红色遮阳棚、圆桌、鲜花与路过的骑车人，雨后石板路反射柔光，线稿轻盈，色彩透明，明信片风格，温柔浪漫。"
+  },
+  {
+    "id": 15,
+    "image": "/images/demo-3.png",
+    "prompt": "暗黑奇幻场景，废弃教堂中巨大彩色玻璃窗破碎，月光照在尘埃与长椅上，黑袍骑士跪在中央，剑插入地面，冷蓝月光与烛火对比，哥特建筑细节。"
+  },
+  {
+    "id": 16,
+    "image": "/images/demo-4.png",
+    "prompt": "可爱萌宠写真，蓬松白色萨摩耶坐在春天花园，脖子系淡蓝蝴蝶结，周围郁金香和小雏菊，阳光从树叶缝隙洒下，眼神明亮，毛发柔软，温馨治愈。"
+  },
+  {
+    "id": 17,
+    "image": "/images/demo-5.png",
+    "prompt": "新中式书房空间，深色木质书架、宣纸屏风、青铜香炉、半开的圆窗外有竹影，桌上毛笔与茶盏，低饱和暖光，安静雅致，东方美学室内摄影。"
+  },
+  {
+    "id": 18,
+    "image": "/images/demo-6.png",
+    "prompt": "动漫机甲设定图，白色与钴蓝配色人形机甲站在维修平台上，装甲边缘细密发光线条，工程师在脚边调试，背景大型机库，工业灯光，机械细节丰富。"
+  },
+  {
+    "id": 19,
+    "image": "/images/demo-7.png",
+    "prompt": "电影级自然风光，冰岛黑沙滩上的孤独红衣旅行者，远处玄武岩峭壁与瀑布，乌云裂开一束金光，海浪形成白色纹理，广角风景摄影，壮阔孤寂。"
+  },
+  {
+    "id": 20,
+    "image": "/images/demo-8.png",
+    "prompt": "复古港风人像，九十年代香港霓虹街道，女孩穿红色针织衫倚在电话亭旁，背景出租车和繁体招牌，胶片颗粒，暖红与青绿色调，王家卫式氛围。"
+  },
+  {
+    "id": 21,
+    "image": "/images/demo-9.png",
+    "prompt": "高级珠宝摄影，祖母绿戒指放在黑色丝绒上，宝石切面反射细腻高光，旁边水滴和金色细链，微距镜头，暗调背景，奢华广告质感，极致细节。"
+  },
+  {
+    "id": 22,
+    "image": "/images/demo-10.png",
+    "prompt": "低多边形风格奇幻岛屿，绿色小岛漂浮在云海上，瀑布从边缘落下，小木屋、风车与发光水晶散布其上，清晨柔光，俯视等距构图，游戏地图概念。"
+  },
+  {
+    "id": 23,
+    "image": "/images/demo-11.png",
+    "prompt": "写实汽车广告，黑色电动跑车停在未来城市高架桥上，车身反射霓虹灯带，湿润地面，远处摩天楼虚化，低角度三分构图，速度感光轨，商业大片。"
+  },
+  {
+    "id": 24,
+    "image": "/images/demo-12.png",
+    "prompt": "古典油画风肖像，深绿色天鹅绒长裙女性坐在窗边，手捧旧书，柔和侧光照亮面部，暗色书房与金框画背景，伦勃朗式明暗，细腻笔触。"
+  },
+  {
+    "id": 25,
+    "image": "/images/demo-1.png",
+    "prompt": "二次元幻想校园，夜晚天台上少年少女并肩看流星雨，栏杆旁有饮料罐和随风摆动的校服外套，脚下城市灯火闪烁，星空巨大清澈，浪漫动画电影截图。"
+  },
+  {
+    "id": 26,
+    "image": "/images/demo-2.png",
+    "prompt": "信息图风格科普插画，垂直农场剖面结构，分层水培蔬菜、自动喷淋、LED植物灯、传感器和能源循环路径，清晰标注感但不出现具体文字，扁平矢量。"
+  },
+  {
+    "id": 27,
+    "image": "/images/demo-3.png",
+    "prompt": "粉彩梦幻甜品世界，巨大的马卡龙山丘、棉花糖云朵、草莓河流和糖霜小屋，小女孩坐在饼干桥上，画面明亮柔软，童话主题乐园概念图。"
+  },
+  {
+    "id": 28,
+    "image": "/images/demo-4.png",
+    "prompt": "极致写实动物摄影，雪豹站在高山岩石上回头凝视，风吹起毛发，背景模糊雪峰与冷蓝天空，长焦镜头，锐利眼神，国家地理风格。"
+  },
+  {
+    "id": 29,
+    "image": "/images/demo-5.png",
+    "prompt": "未来医疗科技海报，半透明机械手托起发光DNA双螺旋，背景深色实验室和蓝色全息数据层，冷色调，高科技构图，医学创新主题，电影级渲染。"
+  },
+  {
+    "id": 30,
+    "image": "/images/demo-6.png",
+    "prompt": "蒸汽朋克飞艇港口，黄昏时巨大铜制飞艇停靠高塔旁，工人搬运木箱，齿轮、管道与蒸汽充满画面，暖金夕阳穿过烟雾，复古工业幻想插画。"
+  },
+  {
+    "id": 31,
+    "image": "/images/demo-7.png",
+    "prompt": "中国节气海报，立春主题，嫩绿枝芽从青瓷花瓶中伸展，背景淡青水墨山影和细雨纹理，燕子掠过画面，清新留白，东方平面设计感。"
+  },
+  {
+    "id": 32,
+    "image": "/images/demo-8.png",
+    "prompt": "高端运动鞋产品图，白橙配色跑鞋悬浮在透明亚克力台上，周围水花和速度线，鞋底纹理清晰，冷暖对比灯光，背景干净渐变，运动品牌广告视觉。"
+  },
+  {
+    "id": 33,
+    "image": "/images/demo-9.png",
+    "prompt": "黑白纪实摄影，清晨老街早点摊，蒸汽从竹笼屉升起，老人递出一碗豆浆，顾客的手伸入画面，颗粒感胶片，高反差光影，生活气息真实。"
+  },
+  {
+    "id": 34,
+    "image": "/images/demo-10.png",
+    "prompt": "魔法森林场景，巨大而发光的古树位于画面中心，树根间有小溪和蘑菇屋，精灵小队穿过蓝绿色雾气，月光从树冠缝隙洒下，奇幻电影概念艺术。"
+  },
+  {
+    "id": 35,
+    "image": "/images/demo-11.png",
+    "prompt": "现代品牌Logo展示，极简几何标志压印在米白厚纸名片上，旁边同色系包装盒和金属笔，柔和自然光，俯拍构图，干净高级，品牌视觉样机。"
+  },
+  {
+    "id": 36,
+    "image": "/images/demo-12.png",
+    "prompt": "赛璐璐动画风格，黑色斗篷少女剑士站在风暴前悬崖，长发和斗篷被风吹起，雷电照亮海面，姿态坚定，强动态构图，日漫战斗海报。"
+  },
+  {
+    "id": 37,
+    "image": "/images/demo-1.png",
+    "prompt": "奢华酒店大堂建筑表现，高挑空间、弧形楼梯、金属吊灯、大理石地面与热带绿植，暖色灯光反射在地面，透视准确，超写实室内渲染。"
+  },
+  {
+    "id": 38,
+    "image": "/images/demo-2.png",
+    "prompt": "清新护肤品电商图，磨砂玻璃精华瓶放在浅绿色水面与鹅卵石之间，周围芦荟叶和透明水珠，柔光高调摄影，突出补水与植物成分，商业质感。"
+  },
+  {
+    "id": 39,
+    "image": "/images/demo-3.png",
+    "prompt": "末日废土概念图，荒废高速公路上停着锈蚀巴士，植物从裂缝中生长，远处城市天际线被夕阳染红，背包旅人站在路牌下，孤独但有希望。"
+  },
+  {
+    "id": 40,
+    "image": "/images/demo-4.png",
+    "prompt": "传统工艺特写，景德镇匠人正在给青花瓷瓶描绘纹样，手、毛笔、瓷器局部清晰，背景工作室柔和虚化，蓝白瓷纹精致，纪录片摄影质感。"
+  },
+  {
+    "id": 41,
+    "image": "/images/demo-5.png",
+    "prompt": "未来UI概念图，透明玻璃拟态数据仪表盘悬浮在深色背景上，包含曲线图、卡片、圆形进度和地图模块，蓝紫渐变光效，布局清晰，不出现真实文字。"
+  },
+  {
+    "id": 42,
+    "image": "/images/demo-6.png",
+    "prompt": "浪漫婚礼摄影，海边白色花拱下的新郎新娘相拥，夕阳从两人之间透出，轻纱被海风吹起，宾客和灯串虚化在背景，暖金色调，浅景深。"
+  },
+  {
+    "id": 43,
+    "image": "/images/demo-7.png",
+    "prompt": "美式复古漫画封面，英勇女宇航员站在红色星球表面，身后巨大环形星球和复古火箭，粗黑线条、半调网点、鲜艳撞色，标题区域留白但不生成文字。"
+  },
+  {
+    "id": 44,
+    "image": "/images/demo-8.png",
+    "prompt": "禅意茶室静物，粗陶茶壶、两只茶杯、竹席、枯山水石子与一枝梅花，窗外雨滴落在庭院石灯上，低饱和自然光，极简构图，东方审美。"
+  },
+  {
+    "id": 45,
+    "image": "/images/demo-9.png",
+    "prompt": "街头潮流海报，滑板少年跃过涂鸦墙前水坑，彩色喷漆、贴纸、运动鞋和飞溅水花形成强烈动感，鱼眼镜头，快门凝固瞬间，高饱和城市青年文化。"
+  },
+  {
+    "id": 46,
+    "image": "/images/demo-10.png",
+    "prompt": "宏观昆虫摄影，蓝绿色金属光泽甲虫停在露珠覆盖的叶片上，清晨逆光让露珠像水晶发亮，背景柔和散景，微距镜头，自然生态美学。"
+  },
+  {
+    "id": 47,
+    "image": "/images/demo-11.png",
+    "prompt": "中国神话场景，哪吒脚踏风火轮掠过东海浪尖，红绫形成旋转构图，海浪、云层与金色火光交织，少年英气，国漫电影视觉，强动态高细节。"
+  },
+  {
+    "id": 48,
+    "image": "/images/demo-12.png",
+    "prompt": "暗调咖啡馆氛围图，木质吧台上放着拉花拿铁，旁边翻开的笔记本和钢笔，窗外夜雨与街灯虚化，暖色桌灯局部光，适合公众号配图。"
+  },
+  {
+    "id": 49,
+    "image": "/images/demo-1.png",
+    "prompt": "高端包装设计展示，东方香薰礼盒打开摆放，内含瓷瓶、香牌、丝绸衬布和烫金卡片，背景深墨绿色，顶光与边缘光突出质感，构图规整。"
+  },
+  {
+    "id": 50,
+    "image": "/images/demo-2.png",
+    "prompt": "超现实主义场景，巨大的鲸鱼在云层海洋中游过，城市屋顶像岛屿露出云海，小孩站在天台仰望，清晨粉蓝天空，梦境般宁静，电影奇观构图。"
+  }
+]
 
 export default communityWorks

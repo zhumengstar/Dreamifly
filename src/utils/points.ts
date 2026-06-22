@@ -117,6 +117,9 @@ export async function getModelBaseCost(modelId: string, resolution: HappyHorseRe
       return config.gptImage2Cost;
     case 'grok-imagine-1.0-video':
       return config.grokVideoCost;
+    case 'doubao-seedance-2-0-260128':
+    case 'doubao-seedance-2-0-fast-260128':
+      return config.wanVideoCost;
     case 'happyhorse-1.0-t2v':
     case 'happyhorse-1.0-i2v':
     case 'happyhorse-1.0-r2v':

@@ -10,6 +10,7 @@ import {
   aspectRatioLabelToNumber,
   calculateVideoLayoutForAspectRatio,
   getVideoAspectRatioOptions,
+  getAllVideoModels,
   getVideoModelById,
   type VideoAspectRatioLabel,
   type VideoModelConfig,
@@ -120,7 +121,7 @@ const VideoGenerateForm = ({
   const { data: session, isPending } = useSession()
   const { refreshPoints } = usePoints()
 
-  const [availableModels, setAvailableModels] = useState<VideoModelConfig[]>([])
+  const [availableModels, setAvailableModels] = useState<VideoModelConfig[]>(() => getAllVideoModels())
   const [baseCost, setBaseCost] = useState<number | null>(null)
   const [estimatedCost, setEstimatedCost] = useState<number | null>(null)
   const [videoSeconds, setVideoSeconds] = useState(5)
@@ -180,20 +181,30 @@ const VideoGenerateForm = ({
 
   useLayoutEffect(() => {
     let cancelled = false
+    const localModels = getAllVideoModels()
+    const localDefaultModel = localModels.find((m: VideoModelConfig) => m.isRecommended) || localModels[0]
+
+    if (!model && localDefaultModel) {
+      setModel(localDefaultModel.id)
+    }
+
     const loadModels = async () => {
       try {
         const response = await fetch('/api/video-models')
         if (!response.ok || cancelled) return
         const data = await response.json()
         if (cancelled) return
-        const models = data.models || []
+        const models = Array.isArray(data.models) && data.models.length > 0 ? data.models : localModels
         setAvailableModels(models)
-        if (models.length > 0 && !model) {
+        if (!model) {
           const defaultModel = models.find((m: VideoModelConfig) => m.isRecommended) || models[0]
-          setModel(defaultModel.id)
+          if (defaultModel) setModel(defaultModel.id)
         }
       } catch (error) {
-        if (!cancelled) console.error('Failed to load video models:', error)
+        if (!cancelled) {
+          console.error('Failed to load video models:', error)
+          setAvailableModels(localModels)
+        }
       }
     }
     loadModels()
