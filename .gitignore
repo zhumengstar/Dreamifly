@@ -61,3 +61,8 @@ next-env.d.ts
 
 # local Claude workspace files
 .claude/
+
+__pycache__/
+*.py[cod]
+.playwright-mcp/
+.playwright-cli/
