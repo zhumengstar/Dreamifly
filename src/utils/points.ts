@@ -1,5 +1,5 @@
 import { db } from '@/db';
-import { userPoints, pointsConfig, user, userLimitConfig } from '@/db/schema';
+import { userPoints, pointsConfig, user, userLimitConfig, modelConfigs } from '@/db/schema';
 import { eq, and, gte, sql, inArray, isNotNull } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
 import { getModelThresholds, isGptImage2Model } from '@/utils/modelConfig';
@@ -95,6 +95,16 @@ export async function getImageStorageConfig() {
  * @returns 基础积分消耗，如果模型未配置则返回null
  */
 export async function getModelBaseCost(modelId: string, resolution: HappyHorseResolution = '720P'): Promise<number | null> {
+  const customRows = await db
+    .select({ cost: modelConfigs.cost })
+    .from(modelConfigs)
+    .where(eq(modelConfigs.id, modelId))
+    .limit(1);
+
+  if (customRows[0]?.cost !== null && customRows[0]?.cost !== undefined) {
+    return customRows[0].cost;
+  }
+
   const config = await getPointsConfig();
   
   switch (modelId) {
@@ -543,4 +553,3 @@ export async function refundPoints(
     return false;
   }
 }
-

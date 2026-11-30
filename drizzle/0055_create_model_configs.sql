@@ -1,0 +1,41 @@
+CREATE TABLE IF NOT EXISTS "model_configs" (
+  "id" text PRIMARY KEY NOT NULL,
+  "name" text NOT NULL,
+  "type" text NOT NULL,
+  "protocol" text NOT NULL,
+  "provider" text,
+  "enabled" boolean DEFAULT true NOT NULL,
+  "configured" boolean DEFAULT false NOT NULL,
+  "api_base_url" text,
+  "api_key" text,
+  "model_name" text,
+  "description" text,
+  "image" text,
+  "homepage_cover" text,
+  "tags" jsonb DEFAULT '[]'::jsonb NOT NULL,
+  "use_i2i" boolean DEFAULT false NOT NULL,
+  "use_t2i" boolean DEFAULT true NOT NULL,
+  "max_images" integer DEFAULT 0 NOT NULL,
+  "requires_login" boolean DEFAULT false NOT NULL,
+  "is_recommended" boolean DEFAULT false NOT NULL,
+  "cost" integer,
+  "normal_steps" integer,
+  "high_steps" integer,
+  "normal_resolution_pixels" integer,
+  "high_resolution_pixels" integer,
+  "mode" text,
+  "default_video_seconds" integer,
+  "min_video_seconds" integer,
+  "max_video_seconds" integer,
+  "max_reference_images" integer,
+  "allowed_aspect_ratios" jsonb DEFAULT '[]'::jsonb NOT NULL,
+  "config" jsonb DEFAULT '{}'::jsonb NOT NULL,
+  "default_text_order" integer,
+  "sort_order" integer DEFAULT 0 NOT NULL,
+  "created_at" timestamp DEFAULT now() NOT NULL,
+  "updated_at" timestamp DEFAULT now() NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS "model_configs_type_idx" ON "model_configs" ("type");
+CREATE INDEX IF NOT EXISTS "model_configs_enabled_idx" ON "model_configs" ("enabled");
+CREATE INDEX IF NOT EXISTS "model_configs_default_text_order_idx" ON "model_configs" ("default_text_order");

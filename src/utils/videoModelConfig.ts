@@ -231,7 +231,7 @@ export async function getAvailableVideoModels(): Promise<VideoModelConfig[]> {
       return models
     } catch (error) {
       console.error('Error fetching available video models:', error)
-      return ALL_VIDEO_MODELS.map(withVideoModelOssAssets)
+      return []
     } finally {
       availableVideoModelsRequest = null
     }

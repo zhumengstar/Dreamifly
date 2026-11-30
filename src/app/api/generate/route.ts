@@ -3,6 +3,7 @@ import { generateImage } from '@/utils/comfyApi'
 import { generateGrokImage } from '@/utils/grokApi'
 import { generateGptImage2 } from '@/utils/gptImage2Api'
 import { generateNanoBananaImage } from '@/utils/nanoBananaApi'
+import { generateCustomImage } from '@/utils/customImageModelApi'
 import { db } from '@/db'
 import { siteStats, modelUsageStats, user, userLimitConfig, ipBlacklist, ipDailyUsage } from '@/db/schema'
 import { eq, sql, and, lt } from 'drizzle-orm'
@@ -13,6 +14,7 @@ import { addWatermark } from '@/utils/watermark'
 import { moderateGenerationInput } from '@/utils/moderationFlow'
 import { getModelBaseCost, calculateGenerationCost, checkPointsSufficient, deductPoints, getPointsBalance, refundPoints } from '@/utils/points'
 import { getModelThresholds, isGptImage2Model, isLoginRequiredModel } from '@/utils/modelConfig'
+import { getEnabledImageModelConfigRows, getModelConfigById, isModelConfigReady, type ModelConfigRow } from '@/utils/modelConfigStore'
 import { getClientIP } from '@/utils/clientIp'
 import {
   OFFICIAL_MODEL_MODERATION_FAILED_CODE,
@@ -21,6 +23,17 @@ import {
 } from '@/utils/officialModelModeration'
 
 export const maxDuration = 650
+
+type ImageGenerationParams = {
+  prompt: string
+  width: number
+  height: number
+  steps: number
+  seed?: number
+  batch_size: number
+  images?: string[]
+  negative_prompt?: string
+}
 
 /**
  * 验证动态API token
@@ -64,6 +77,48 @@ function validateDynamicToken(providedToken: string): boolean {
   }
 
   return false
+}
+
+async function generateCustomImageWithFallback(
+  primaryConfig: ModelConfigRow,
+  params: ImageGenerationParams
+): Promise<{ imageUrl: string; modelId: string }> {
+  const allConfigs = await getEnabledImageModelConfigRows()
+  const candidates = [
+    primaryConfig,
+    ...allConfigs.filter(config => config.id !== primaryConfig.id),
+  ]
+    .filter(config => {
+      const imageCount = params.images?.length || 0
+      if (imageCount > 0 && !config.useI2i) return false
+      if (imageCount === 0 && !config.useT2i) return false
+      if (imageCount > config.maxImages) return false
+      return true
+    })
+    .slice(0, 3)
+
+  let lastError: unknown
+  for (const candidate of candidates) {
+    try {
+      const imageUrl = await generateCustomImage(candidate, params)
+      if (candidate.id !== primaryConfig.id) {
+        console.warn('[generate] image model fallback succeeded', {
+          requestedModel: primaryConfig.id,
+          fallbackModel: candidate.id,
+        })
+      }
+      return { imageUrl, modelId: candidate.id }
+    } catch (error) {
+      lastError = error
+      if (isOfficialModelModerationError(error)) throw error
+      console.error('[generate] custom image model failed', {
+        modelId: candidate.id,
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
+  }
+
+  throw lastError ?? new Error('图片生成失败，未找到可用的备用图片模型')
 }
 
 export async function POST(request: Request) {
@@ -149,6 +204,13 @@ export async function POST(request: Request) {
     }
     // 记录当前模型ID，供 catch 中使用（例如仅对 nano-banana-2 做积分返还）
     currentModelId = model
+    const customModelConfig = typeof model === 'string' ? await getModelConfigById(model) : null
+    if (customModelConfig && customModelConfig.type !== 'image') {
+      return NextResponse.json({ error: '该模型不是图片模型' }, { status: 400 })
+    }
+    if (customModelConfig && !isModelConfigReady(customModelConfig)) {
+      return NextResponse.json({ error: '该模型未启用或必要协议配置不完整' }, { status: 400 })
+    }
     // 第三方独立计费模型只走积分，不消耗免费额度
     const usesFreeQuota = model !== 'nano-banana-2' && !isGptImage2Model(model)
     
@@ -792,7 +854,7 @@ export async function POST(request: Request) {
     if (!session?.user && images && images.length > 0) {
       // 检查模型是否支持I2I（图改图）
       const i2iModels = ['Qwen-Image-Edit', 'Flux-Dev', 'Flux-Kontext']
-      if (i2iModels.includes(model) || isGptImage2Model(model)) {
+      if (i2iModels.includes(model) || isGptImage2Model(model) || customModelConfig?.useI2i) {
         return NextResponse.json({ 
           error: '图改图功能仅限登录用户使用，请先登录后再使用',
           code: 'LOGIN_REQUIRED_FOR_I2I'
@@ -801,7 +863,7 @@ export async function POST(request: Request) {
     }
 
     // 检查仅限登录使用的模型（如 grok-imagine-1.0）
-    if (!session?.user && isLoginRequiredModel(model)) {
+    if (!session?.user && (customModelConfig?.requiresLogin || isLoginRequiredModel(model))) {
       return NextResponse.json({
         error: '该模型仅限登录用户使用，请先登录后再使用',
         code: 'LOGIN_REQUIRED'
@@ -826,8 +888,18 @@ export async function POST(request: Request) {
     if (model === 'nano-banana-2' && images && images.length > 3) {
       return NextResponse.json({ error: 'nano-banana-2 supports up to 3 input images per edit request' }, { status: 400 })
     }
+    if (customModelConfig && images && images.length > customModelConfig.maxImages) {
+      return NextResponse.json({ error: `${customModelConfig.name} 最多支持 ${customModelConfig.maxImages} 张参考图` }, { status: 400 })
+    }
     // 验证步数：根据模型配置验证
-    const thresholds = getModelThresholds(model);
+    const thresholds = customModelConfig
+      ? {
+          normalSteps: customModelConfig.normalSteps,
+          highSteps: customModelConfig.highSteps,
+          normalResolutionPixels: customModelConfig.normalResolutionPixels,
+          highResolutionPixels: customModelConfig.highResolutionPixels,
+        }
+      : getModelThresholds(model);
     if (thresholds.normalSteps !== null && thresholds.highSteps !== null) {
       // 如果模型支持步数修改，验证步数是否在允许范围内
       if (generationSteps !== thresholds.normalSteps && generationSteps !== thresholds.highSteps) {
@@ -837,9 +909,23 @@ export async function POST(request: Request) {
       }
     }
 
-    // 调用图片生成 API（grok/nano-banana-2 使用独立 API，其他模型使用 ComfyUI）
+    // 调用图片生成 API。后台模型配置优先于旧内置模型分支，避免同名模型继续走环境变量。
     let imageUrl: string
-    if (model === 'grok-imagine-1.0') {
+    let actualModelId = model
+    if (customModelConfig) {
+      const result = await generateCustomImageWithFallback(customModelConfig, {
+        prompt,
+        width,
+        height,
+        steps: generationSteps,
+        seed: seed ? parseInt(seed) : undefined,
+        batch_size,
+        images,
+        negative_prompt,
+      })
+      imageUrl = result.imageUrl
+      actualModelId = result.modelId
+    } else if (model === 'grok-imagine-1.0') {
       imageUrl = await generateGrokImage({ prompt, width, height })
     } else if (isGptImage2Model(model)) {
       imageUrl = await generateGptImage2({ prompt, width, height, images })
@@ -892,7 +978,7 @@ export async function POST(request: Request) {
       
       await db.insert(modelUsageStats).values({
         id: randomUUID(),
-        modelName: model,
+        modelName: actualModelId,
         userId: session?.user?.id || null,
         responseTime,
         isAuthenticated: !!session?.user,
@@ -913,7 +999,7 @@ export async function POST(request: Request) {
           imageUrl,
           {
             prompt,
-            model,
+            model: actualModelId,
             width,
             height,
             ipAddress: clientIP || undefined,

@@ -11,8 +11,6 @@ import {
   calculateVideoLayoutForAspectRatio,
   getAvailableVideoModels,
   getVideoAspectRatioOptions,
-  getAllVideoModels,
-  getVideoModelById,
   type VideoAspectRatioLabel,
   type VideoModelConfig,
   type VideoModelMode,
@@ -154,7 +152,7 @@ const VideoGenerateForm = ({
   const { data: session, isPending } = useSession()
   const { refreshPoints } = usePoints()
 
-  const [availableModels, setAvailableModels] = useState<VideoModelConfig[]>(() => getAllVideoModels())
+  const [availableModels, setAvailableModels] = useState<VideoModelConfig[]>([])
   const [modelsLoading, setModelsLoading] = useState(true)
   const [baseCost, setBaseCost] = useState<number | null>(null)
   const [estimatedCost, setEstimatedCost] = useState<number | null>(null)
@@ -182,8 +180,7 @@ const VideoGenerateForm = ({
 
   const authStatus = isPending ? 'loading' : session?.user ? 'authenticated' : 'unauthenticated'
   const currentModelConfig =
-    (model ? availableModels.find(m => m.id === model) ?? null : null) ??
-    (model ? getVideoModelById(model) : null)
+    (model ? availableModels.find(m => m.id === model) ?? null : null)
 
   const inferredHappyHorseMode = inferHappyHorseMode(model)
   const mode = currentModelConfig?.mode ?? inferredHappyHorseMode
@@ -215,28 +212,25 @@ const VideoGenerateForm = ({
 
   useEffect(() => {
     let cancelled = false
-    const localModels = getAllVideoModels()
-    const localDefaultModel = localModels.find((m: VideoModelConfig) => m.isRecommended) || localModels[0]
-
-    if (!model && localDefaultModel) {
-      setModel(localDefaultModel.id)
-    }
 
     const loadModels = async () => {
       try {
         setModelsLoading(true)
         const models = await getAvailableVideoModels()
         if (cancelled) return
-        const nextModels = models.length > 0 ? models : localModels
+        const nextModels = models
         setAvailableModels(nextModels)
         if (nextModels.length > 0 && (!model || !nextModels.some((m: VideoModelConfig) => m.id === model))) {
           const defaultModel = nextModels.find((m: VideoModelConfig) => m.isRecommended) || nextModels[0]
           if (defaultModel) setModel(defaultModel.id)
+        } else if (nextModels.length === 0 && model) {
+          setModel('')
         }
       } catch (error) {
         if (!cancelled) {
           console.error('Failed to load video models:', error)
-          setAvailableModels(localModels)
+          setAvailableModels([])
+          if (model) setModel('')
         }
       } finally {
         if (!cancelled) setModelsLoading(false)

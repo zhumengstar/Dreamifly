@@ -279,8 +279,7 @@ export async function getAvailableModels(): Promise<ModelConfig[]> {
       return models;
     } catch (error) {
       console.error('Error fetching available models:', error);
-      // 如果API调用失败，返回所有模型作为后备
-      return ALL_MODELS.map(withModelOssAssets);
+      return [];
     } finally {
       availableModelsRequest = null;
     }

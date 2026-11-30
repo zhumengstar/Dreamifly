@@ -82,7 +82,7 @@ const GenerateSection = ({ communityWorks, initialPrompt, initialModel, activeTa
   const router = useRouter()
   const { data: session, isPending } = useSession()
   const { refreshPoints } = usePoints()
-  const defaultImageModel = initialModel || 'Z-Image-Turbo';
+  const defaultImageModel = initialModel || '';
   const [prompt, setPrompt] = useState(initialPrompt || '');
   const [negativePrompt, setNegativePrompt] = useState('');
   const [width, setWidth] = useState(DEFAULT_IMAGE_WIDTH);
@@ -112,7 +112,7 @@ const GenerateSection = ({ communityWorks, initialPrompt, initialModel, activeTa
   const [videoWidth, setVideoWidth] = useState(1280);
   const [videoHeight, setVideoHeight] = useState(720);
   const [videoAspectRatio, setVideoAspectRatio] = useState(16/9);
-  const [videoModel, setVideoModel] = useState('Wan2.2-I2V-Lightning');
+  const [videoModel, setVideoModel] = useState('');
   const [uploadedVideoImage, setUploadedVideoImage] = useState<string | null>(null);
   const [generatedVideo, setGeneratedVideo] = useState<string | null>(null);
   const [videoModerationState, setVideoModerationState] = useState<VideoModerationState | null>(null);
@@ -417,6 +417,11 @@ const GenerateSection = ({ communityWorks, initialPrompt, initialModel, activeTa
     setPromptError(null);
     setConcurrencyError(null);
 
+    if (!model) {
+      setImageCountError('请先在后台配置并启用可用模型');
+      hasError = true;
+    }
+
     if (authStatus === 'unauthenticated' && isLoginRequiredModel(model)) {
       setLoginTipMessage('该模型仅限登录用户使用，请先登录后再使用');
       setShowLoginTip(true);
@@ -429,77 +434,11 @@ const GenerateSection = ({ communityWorks, initialPrompt, initialModel, activeTa
       hasError = true;
     }
     
-    // 验证参考图片数量
-    const models = [
-      {
-        id: "Qwen-Image-Edit",
-        maxImages: 3,
-        tags: ["chineseSupport", "fastGeneration"]
-      },
-      {
-        id: "HiDream-full-fp8",
-        maxImages: 0,
-        tags: ["chineseSupport"]
-      },
-      {
-        id: "Flux-Kontext",
-        maxImages: 2,
-        tags: []
-      },
-      {
-        id: "Flux-Dev",
-        maxImages: 1,
-        tags: ["fastGeneration"]
-      },
-      {
-        id: "Stable-Diffusion-3.5",
-        maxImages: 0,
-        tags: ["fastGeneration"]
-      },
-      {
-        id: "Flux-Krea",
-        maxImages: 0,
-        tags: ["realisticStyle"]
-      },
-      {
-        id: "Qwen-Image",
-        maxImages: 0,
-        tags: ["chineseSupport"]
-      },
-      {
-        id: "Wai-SDXL-V170",
-        maxImages: 0,
-        tags: ["animeSpecialty"]
-      },
-      {
-        id: "Z-Image",
-        maxImages: 0,
-        tags: ["chineseSupport", "fastGeneration"]
-      },
-      {
-        id: "Z-Image-Turbo",
-        maxImages: 0,
-        tags: ["chineseSupport", "fastGeneration"]
-      },
-      {
-        id: "grok-imagine-1.0",
-        maxImages: 0,
-        tags: ["chineseSupport", "fastGeneration"]
-      },
-      {
-        id: "gpt-image-2",
-        maxImages: 3,
-        tags: ["chineseSupport", "fastGeneration"]
-      }
-    ];
-    
     // 首先检查图生图模型是否上传了图片（优先级最高，避免被后续逻辑覆盖）
     const allModels = getAllModels();
     const modelConfig = allModels.find(m => m.id === model);
-    const currentModel = models.find(m => m.id === model);
-    const maxImages = modelConfig?.maxImages ?? currentModel?.maxImages ?? 1;
-    // 支持中文以 modelConfig（ALL_MODELS）为准，避免硬编码列表漏掉新模型（如 grok-imagine-1.0）
-    const supportsChinese = modelConfig?.tags?.includes('chineseSupport') ?? false;
+    const maxImages = modelConfig?.maxImages ?? uploadedImages.length;
+    const supportsChinese = modelConfig?.tags?.includes('chineseSupport') ?? true;
     
     if (modelConfig) {
       // 如果模型只支持图生图（不支持文生图），必须上传图片

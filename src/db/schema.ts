@@ -184,6 +184,49 @@ export const pointsConfig = pgTable("points_config", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// 后台自定义模型配置表
+export const modelConfigs = pgTable("model_configs", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  type: text("type").notNull(), // image | video
+  protocol: text("protocol").notNull(),
+  provider: text("provider"),
+  enabled: boolean("enabled").default(true).notNull(),
+  configured: boolean("configured").default(false).notNull(),
+  apiBaseUrl: text("api_base_url"),
+  apiKey: text("api_key"),
+  modelName: text("model_name"),
+  description: text("description"),
+  image: text("image"),
+  homepageCover: text("homepage_cover"),
+  tags: jsonb("tags").default([]).notNull(),
+  useI2i: boolean("use_i2i").default(false).notNull(),
+  useT2i: boolean("use_t2i").default(true).notNull(),
+  maxImages: integer("max_images").default(0).notNull(),
+  requiresLogin: boolean("requires_login").default(false).notNull(),
+  isRecommended: boolean("is_recommended").default(false).notNull(),
+  cost: integer("cost"),
+  normalSteps: integer("normal_steps"),
+  highSteps: integer("high_steps"),
+  normalResolutionPixels: integer("normal_resolution_pixels"),
+  highResolutionPixels: integer("high_resolution_pixels"),
+  mode: text("mode"),
+  defaultVideoSeconds: integer("default_video_seconds"),
+  minVideoSeconds: integer("min_video_seconds"),
+  maxVideoSeconds: integer("max_video_seconds"),
+  maxReferenceImages: integer("max_reference_images"),
+  allowedAspectRatios: jsonb("allowed_aspect_ratios").default([]).notNull(),
+  config: jsonb("config").default({}).notNull(),
+  defaultTextOrder: integer("default_text_order"),
+  sortOrder: integer("sort_order").default(0).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => ({
+  typeIdx: index("model_configs_type_idx").on(table.type),
+  enabledIdx: index("model_configs_enabled_idx").on(table.enabled),
+  defaultTextOrderIdx: index("model_configs_default_text_order_idx").on(table.defaultTextOrder),
+}));
+
 // 用户订阅表
 export const userSubscription = pgTable("user_subscription", {
   id: text("id").primaryKey(),

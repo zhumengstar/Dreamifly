@@ -1,56 +1,21 @@
 import { NextResponse } from 'next/server'
-import { ALL_VIDEO_MODELS, type VideoModelConfig, withVideoModelOssAssets } from '@/utils/videoModelConfig'
-import { isHappyHorseConfigured } from '@/utils/happyHorseVideoApi'
+import { getEnabledVideoModelConfigs } from '@/utils/modelConfigStore'
 
 export const dynamic = 'force-dynamic'
 
-// 视频模型环境变量映射（与 videoModelConfig.ts 保持一致）
-const VIDEO_MODEL_ENV_MAP = {
-  "Wan2.2-I2V-Lightning": "WAN_I2V_URL",
-  "grok-imagine-1.0-video": "GROK_VIDEO_API_URL",
-  "doubao-seedance-2-0-260128": "SEEDANCE_VIDEO_API_URL",
-  "doubao-seedance-2-0-fast-260128": "SEEDANCE_VIDEO_API_URL",
-} as const;
-
-/**
- * 检查视频模型是否在环境变量中配置了URL
- */
-function isVideoModelConfigured(modelId: string): boolean {
-  const envVarName = VIDEO_MODEL_ENV_MAP[modelId as keyof typeof VIDEO_MODEL_ENV_MAP];
-  if (!envVarName) {
-    return false;
-  }
-
-  const envValue = process.env[envVarName];
-  return Boolean(envValue && envValue.trim() !== '');
-}
-
-/**
- * 获取可用的视频模型列表（基于环境变量配置）
- */
-function getAvailableVideoModels(): VideoModelConfig[] {
-  return ALL_VIDEO_MODELS.filter(model => {
-    if (model.provider === 'happyhorse') {
-      return isHappyHorseConfigured();
-    }
-
-    return isVideoModelConfigured(model.id);
-  }).map(withVideoModelOssAssets);
-}
-
 export async function GET() {
   try {
-    const availableModels = getAvailableVideoModels();
-    
+    const availableModels = await getEnabledVideoModelConfigs()
+
     return NextResponse.json({
       models: availableModels,
-      total: availableModels.length
-    });
+      total: availableModels.length,
+    })
   } catch (error) {
-    console.error('Error fetching available video models:', error);
+    console.error('Error fetching available video models:', error)
     return NextResponse.json(
       { error: 'Failed to fetch available video models' },
       { status: 500 }
-    );
+    )
   }
 }

@@ -1,32 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import type { VideoModelMode } from '@/utils/videoModelConfig'
+import { callPromptOptimizationModelWithFallback } from '@/utils/textModelApi'
 
 type MediaContent =
   | { type: 'text'; text: string }
   | { type: 'image_url'; image_url: { url: string } }
   | { type: 'video_url'; video_url: { url: string } }
-
-interface ChatMessage {
-  role: 'system' | 'user' | 'assistant'
-  content: string | MediaContent[]
-}
-
-interface ChatCompletionRequest {
-  model: string
-  messages: ChatMessage[]
-  temperature?: number
-  max_tokens?: number
-  stream?: boolean
-  chat_template_kwargs?: { enable_thinking?: boolean }
-}
-
-interface ChatCompletionResponse {
-  choices: Array<{
-    message: {
-      content: string
-    }
-  }>
-}
 
 function detectLanguage(text: string): 'chinese' | 'english' {
   const chineseChars = (text.match(/[\u4e00-\u9fa5]/g) || []).length
@@ -126,12 +105,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Source video is required for video prompt optimization' }, { status: 400 })
     }
 
-    const apiUrl = process.env.PROMPT_OPTIMIZATION_BASE_URL || process.env.OPEN_AI_API
-    if (!apiUrl) {
-      console.error('PROMPT_OPTIMIZATION_BASE_URL or OPEN_AI_API environment variable is not set')
-      return NextResponse.json({ error: 'LLM service is not configured' }, { status: 500 })
-    }
-
     const hasPrompt = prompt.trim().length > 0
     const inputLanguage = hasPrompt ? detectLanguage(prompt) : 'chinese'
     const systemPrompt = getSystemPrompt(mode, hasPrompt, inputLanguage === 'chinese')
@@ -150,8 +123,7 @@ export async function POST(request: NextRequest) {
     }
     content.push({ type: 'text', text: getUserText(mode, prompt, hasPrompt) })
 
-    const requestBody: ChatCompletionRequest = {
-      model: process.env.PROMPT_OPTIMIZATION_MODEL || 'Qwen/Qwen3-VL-8B-Instruct-FP8',
+    const optimizedPrompt = await callPromptOptimizationModelWithFallback({
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content },
@@ -160,39 +132,13 @@ export async function POST(request: NextRequest) {
       max_tokens: process.env.PROMPT_OPTIMIZATION_MAX_TOKENS
         ? parseInt(process.env.PROMPT_OPTIMIZATION_MAX_TOKENS, 10)
         : (process.env.MAX_TOKENS ? parseInt(process.env.MAX_TOKENS, 10) : 1000),
-      stream: false,
-      chat_template_kwargs: { enable_thinking: false },
-    }
-
-    const fullApiUrl = apiUrl.endsWith('/chat/completions') ? apiUrl : `${apiUrl}/chat/completions`
-    const apiKey = process.env.PROMPT_OPTIMIZATION_API_KEY || 'ollama'
-
-    const response = await fetch(fullApiUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify(requestBody),
+      maxAttempts: 3,
     })
-
-    if (!response.ok) {
-      const errorText = await response.text()
-      console.error('LLM service error:', response.status, errorText)
-      throw new Error(`LLM service error: ${response.status} - ${errorText}`)
-    }
-
-    const data: ChatCompletionResponse = await response.json()
-    const optimizedPrompt = data.choices[0]?.message?.content
-
-    if (!optimizedPrompt) {
-      throw new Error('No response content received from LLM service')
-    }
 
     return NextResponse.json({
       success: true,
       originalPrompt: prompt,
-      optimizedPrompt: optimizedPrompt.trim(),
+      optimizedPrompt,
     })
   } catch (error) {
     console.error('Error in optimize-video-prompt API:', error)

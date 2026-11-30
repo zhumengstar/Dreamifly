@@ -53,6 +53,9 @@ export default function ModelDropdown<T extends DropdownModelOption>({
   const selectedImage = selectedModel?.image || fallbackImage
   const selectedImageFallback = selectedModel?.imageFallback || fallbackImage
   const selectedDisabled = Boolean(selectedModel && !canSelect(selectedModel))
+  const selectedLabel = loading
+    ? loadingText
+    : selectedModel?.name || (models.length === 0 ? emptyText : value)
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -85,21 +88,23 @@ export default function ModelDropdown<T extends DropdownModelOption>({
         disabled={disabled}
       >
         <div className="flex min-w-0 items-center space-x-3">
-          <div className="w-10 h-6 rounded overflow-hidden flex-shrink-0 bg-gray-100">
-            <img
-              src={selectedImage}
-              alt={selectedModel?.name || value}
-              className="w-full h-full object-cover"
-              onError={(event) => {
-                const target = event.target as HTMLImageElement
-                if (target.getAttribute('src') !== selectedImageFallback) {
-                  target.src = selectedImageFallback
-                }
-              }}
-            />
-          </div>
+          {selectedModel && (
+            <div className="w-10 h-6 rounded overflow-hidden flex-shrink-0 bg-gray-100">
+              <img
+                src={selectedImage}
+                alt={selectedLabel}
+                className="w-full h-full object-cover"
+                onError={(event) => {
+                  const target = event.target as HTMLImageElement
+                  if (target.getAttribute('src') !== selectedImageFallback) {
+                    target.src = selectedImageFallback
+                  }
+                }}
+              />
+            </div>
+          )}
           <div className="min-w-0">
-            <span className="block truncate text-sm font-medium">{selectedModel?.name || value}</span>
+            <span className="block truncate text-sm font-medium">{selectedLabel}</span>
           </div>
         </div>
         <svg
@@ -136,7 +141,7 @@ export default function ModelDropdown<T extends DropdownModelOption>({
                     setIsOpen(false)
                   }}
                   disabled={!optionSelectable || disabled}
-                  className={`w-full px-4 py-4 text-left transition-colors duration-200 flex flex-col space-y-3 ${
+                  className={`w-full px-3 py-3 text-left transition-colors duration-200 ${
                     value === modelOption.id ? 'bg-white/50' : ''
                   } ${
                     optionSelectable
@@ -144,8 +149,8 @@ export default function ModelDropdown<T extends DropdownModelOption>({
                       : 'opacity-50 cursor-not-allowed'
                   }`}
                 >
-                  <div className="flex items-start space-x-3">
-                    <div className="w-24 h-12 rounded overflow-hidden flex-shrink-0 bg-gray-100">
+                  <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-3">
+                    <div className="w-[72px] h-12 rounded-lg overflow-hidden flex-shrink-0 bg-gray-100 border border-orange-100">
                       <img
                         src={modelOption.image || fallbackImage}
                         alt={modelOption.name}
@@ -159,11 +164,11 @@ export default function ModelDropdown<T extends DropdownModelOption>({
                         }}
                       />
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <div className="truncate text-gray-900 font-medium">{modelOption.name}</div>
+                    <div className="min-w-0">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <div className="min-w-0 flex-1 truncate text-gray-900 font-semibold leading-5">{modelOption.name}</div>
                         {modelOption.isRecommended && (
-                          <span className="inline-flex flex-shrink-0 items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gradient-to-r from-orange-600/30 to-red-600/30 text-orange-900 border border-orange-500/40">
+                          <span className="inline-flex flex-shrink-0 items-center px-1.5 py-0.5 rounded-full text-[11px] font-medium bg-gradient-to-r from-orange-600/25 to-red-600/25 text-orange-900 border border-orange-500/35">
                             <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 6 8 6c0 0 .5-.5 2-2.5C10.5.5 11 0 11 0c0 0 .5 0 1.5 1C14 2 16 3.75 17 6c1 0 1.657-.343 1.657-.343A8 8 0 0121 12c0 2.707-1.34 5.106-3.343 6.657z"></path>
                             </svg>
@@ -172,22 +177,22 @@ export default function ModelDropdown<T extends DropdownModelOption>({
                         )}
                       </div>
                       {renderTags && (
-                        <div className="flex flex-wrap gap-1 mt-2">
+                        <div className="mt-2 flex max-h-[42px] flex-wrap gap-1 overflow-hidden">
                           {renderTags(modelOption)}
+                        </div>
+                      )}
+                      {description && (
+                        <div className="mt-2 text-xs leading-5 text-gray-600/80 line-clamp-2">
+                          {description}
+                        </div>
+                      )}
+                      {unavailableText && (
+                        <div className="mt-2 text-xs leading-5 text-red-500">
+                          {unavailableText}
                         </div>
                       )}
                     </div>
                   </div>
-                  {description && (
-                    <div className="text-sm text-gray-600/80 line-clamp-2 pl-27">
-                      {description}
-                    </div>
-                  )}
-                  {unavailableText && (
-                    <div className="text-sm text-red-500 pl-27">
-                      {unavailableText}
-                    </div>
-                  )}
                 </button>
               )
             })

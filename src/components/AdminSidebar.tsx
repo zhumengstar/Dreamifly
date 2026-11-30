@@ -380,6 +380,29 @@ export default function AdminSidebar() {
           </Link>
 
           <Link
+            href={transferUrl('/admin/model-configs')}
+            onClick={handleNavClick}
+            className={`group w-full flex items-center gap-3 p-3 rounded-2xl transition-all duration-300 ${
+              isActive('/admin/model-configs')
+                ? 'bg-gradient-to-r from-orange-400/20 to-amber-400/20 border border-orange-400/40'
+                : 'bg-gray-200/50 hover:bg-gray-300/50'
+            }`}
+          >
+            <svg className={`w-6 h-6 flex-shrink-0 ${
+              isActive('/admin/model-configs')
+                ? 'text-orange-600 group-hover:text-orange-700'
+                : 'text-gray-700 group-hover:text-gray-900'
+            }`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c.251.023.501.05.75.082m-.75-.082a24.301 24.301 0 00-4.5 0m4.5 0v.15m0 5.564a2.25 2.25 0 00.659 1.591L14.5 14.5m0 0l2.914 2.914a2 2 0 01-1.414 3.414H4a2 2 0 01-1.414-3.414L5.5 14.5M19.5 8.25h.008v.008H19.5V8.25zm-3 0h.008v.008H16.5V8.25zm1.5 3h.008v.008H18v-.008z" />
+            </svg>
+            <span className={`text-sm font-medium ${
+              isActive('/admin/model-configs')
+                ? 'text-orange-700 group-hover:text-orange-800'
+                : 'text-gray-900 group-hover:text-gray-800'
+            }`}>模型配置</span>
+          </Link>
+
+          <Link
             href={transferUrl('/admin/settings')}
             onClick={handleNavClick}
             className={`group w-full flex items-center gap-3 p-3 rounded-2xl transition-all duration-300 ${
@@ -428,4 +451,3 @@ export default function AdminSidebar() {
     </>
   )
 }
-

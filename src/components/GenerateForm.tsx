@@ -1,7 +1,7 @@
 import { createScopedT } from '@/lib/strings'
 import { useState, useEffect, useRef } from 'react'
 import Image from 'next/image'
-import { getAvailableModels, filterModelsByImageCount, getAllModels, type ModelConfig, getModelThresholds, supportsStepsModification, supportsResolutionModification, GPT_IMAGE_2_RATIO_SIZES, isGptImage2Model } from '@/utils/modelConfig'
+import { getAvailableModels, filterModelsByImageCount, type ModelConfig, getModelThresholds, supportsStepsModification, supportsResolutionModification, GPT_IMAGE_2_RATIO_SIZES, isGptImage2Model } from '@/utils/modelConfig'
 import Toast from './Toast'
 import ModelDropdown from './ModelDropdown'
 
@@ -147,6 +147,43 @@ export default function GenerateForm({
     }
   };
 
+  const getModelDescription = (modelOption: ModelConfig) => {
+    if (modelOption.description?.trim()) {
+      return modelOption.description.trim()
+    }
+
+    const key = `form.model.descriptions.${modelOption.id.replace(/\./g, '')}`
+    const translated = t(key)
+    return translated === `home.generate.${key}` ? '' : translated
+  }
+
+  const getTagLabel = (tag: string) => {
+    const tagLabels: Record<string, string> = {
+      chineseSupport: t('form.model.tags.chineseSupport'),
+      fastGeneration: t('form.model.tags.fastGeneration'),
+      realisticStyle: t('form.model.tags.realisticStyle'),
+      animeSpecialty: t('form.model.tags.animeSpecialty'),
+      asianPortrait: t('form.model.tags.asianPortrait'),
+      aiMuling: 'AI Muling',
+      'ai-muling': 'AI Muling',
+      official: '官方',
+      custom: '自定义'
+    }
+
+    if (tagLabels[tag]) {
+      return tagLabels[tag]
+    }
+
+    if (/^[a-z0-9_-]{2,24}$/i.test(tag)) {
+      return tag
+        .replace(/^ai[-_]?/i, 'AI ')
+        .replace(/[-_]+/g, ' ')
+        .replace(/\b\w/g, char => char.toUpperCase())
+    }
+
+    return ''
+  }
+
   // 防抖的拖拽状态更新
   const setDraggingWithDebounce = (value: boolean) => {
     if (dragTimeoutRef.current) {
@@ -172,11 +209,20 @@ export default function GenerateForm({
         const models = await getAvailableModels();
         if (isCancelled) return;
         setAvailableModels(models);
+        if (models.length === 0 && model) {
+          setModel('');
+        } else if (models.length > 0 && (!model || !models.some(modelOption => modelOption.id === model))) {
+          const defaultModel = models.find(modelOption => modelOption.isRecommended) || models[0];
+          setModel(defaultModel.id);
+        }
       } catch (error) {
         if (isCancelled) return;
         console.error('Failed to load models:', error);
         // 如果加载失败，使用空数组
         setAvailableModels([]);
+        if (model) {
+          setModel('');
+        }
       } finally {
         if (isCancelled) return;
         setModelsLoading(false);
@@ -355,7 +401,7 @@ export default function GenerateForm({
   }, [])
 
   // 获取当前模型信息
-  const currentModel = availableModels.find(m => m.id === model) || getAllModels().find(m => m.id === model);
+  const currentModel = availableModels.find(m => m.id === model);
   const maxImages = currentModel?.maxImages || 1;
   const canUploadMore = uploadedImages.length < maxImages;
 
@@ -640,7 +686,7 @@ export default function GenerateForm({
   }
 
   const switchToReferenceImageDefaultModel = (nextImageCount: number) => {
-    const currentModelConfig = availableModels.find(modelOption => modelOption.id === model) || getAllModels().find(modelOption => modelOption.id === model)
+    const currentModelConfig = availableModels.find(modelOption => modelOption.id === model)
     if (
       currentModelConfig?.use_i2i &&
       nextImageCount <= (currentModelConfig.maxImages || 0)
@@ -673,10 +719,8 @@ export default function GenerateForm({
       return
     }
     
-    // 如果模型从默认值变为其他值，可能是从URL传入的，更新初始模型引用
     if (model !== previousModelForTrackingRef.current) {
-      // 如果之前是默认值，现在变成了其他值，可能是从URL传入的
-      if (previousModelForTrackingRef.current === 'Z-Image-Turbo' && model !== 'Z-Image-Turbo') {
+      if (!previousModelForTrackingRef.current && model) {
         initialModelRef.current = model
       }
       previousModelForTrackingRef.current = model
@@ -684,19 +728,19 @@ export default function GenerateForm({
   }, [model])
 
   // 如果当前选中的模型不可用，自动切换到第一个可用模型
-  // 注意：Qwen-Image-Edit 即使没有上传图片也可以选择（但生成时需要图片）
   // 注意：如果模型是从URL传入的（初始模型），不要自动切换（除非因为图片数量限制导致不兼容）
   useEffect(() => {
-    if (modelsLoading || availableModels.length === 0) return;
+    if (modelsLoading) return;
+    if (availableModels.length === 0) {
+      if (model) setModel('');
+      return;
+    }
     
     const currentModel = filteredModels.find(m => m.id === model)
     const modelExistsInAll = availableModels.some(m => m.id === model)
     const isInitialModel = initialModelRef.current === model
-    const selectedModelConfig = availableModels.find(m => m.id === model) || getAllModels().find(m => m.id === model)
+    const selectedModelConfig = availableModels.find(m => m.id === model)
     
-    // Qwen-Image-Edit 总是可用，不需要自动切换
-    if (model === 'Qwen-Image-Edit') return;
-
     // 当前模型本身支持图生图且图片数量没有超过上限时，不自动切换模型。
     if (
       uploadedImages.length > 0 &&
@@ -717,8 +761,6 @@ export default function GenerateForm({
         if (uploadedImages.length <= maxImages) {
           return // 保留初始模型（可能是从URL传入的）
         }
-      } else {
-        return // 模型存在但配置未加载，保留
       }
     }
     
@@ -829,7 +871,7 @@ export default function GenerateForm({
                 fallbackImage="/models/Qwen-Image.jpg"
                 onChange={setModel}
                 canSelect={(modelOption) => modelOption.isAvailable || modelOption.id === 'Qwen-Image-Edit'}
-                getDescription={(modelOption) => t(`form.model.descriptions.${modelOption.id.replace(/\./g, '')}`)}
+                getDescription={getModelDescription}
                 getUnavailableText={(modelOption) => uploadedImages.length > 0
                   ? (
                     modelOption.use_i2i
@@ -850,11 +892,16 @@ export default function GenerateForm({
                         {t('form.model.tags.imageToImage')}
                       </span>
                     )}
-                    {modelOption.tags && modelOption.tags.map((tag: string) => (
-                      <span key={tag} className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium border ${getTagStyle(tag)}`}>
-                        {t(`form.model.tags.${tag}`)}
-                      </span>
-                    ))}
+                    {modelOption.tags && modelOption.tags.map((tag: string) => {
+                      const tagLabel = getTagLabel(tag)
+                      if (!tagLabel) return null
+
+                      return (
+                        <span key={tag} className={`inline-flex max-w-full items-center truncate px-1.5 py-0.5 rounded-full text-xs font-medium border ${getTagStyle(tag)}`}>
+                          {tagLabel}
+                        </span>
+                      )
+                    })}
                   </>
                 )}
               />
